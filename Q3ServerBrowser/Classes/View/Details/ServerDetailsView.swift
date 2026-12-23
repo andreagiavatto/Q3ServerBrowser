@@ -22,6 +22,10 @@ struct ServerDetailsView: View {
                             Text("This server isn’t answering.")
                                 .foregroundStyle(.secondary)
                                 .padding(16)
+                        } else if row.isUnconfirmed {
+                            Text("This server hasn’t sent its details.")
+                                .foregroundStyle(.secondary)
+                                .padding(16)
                         } else {
                             if row.server.hasTeamScores {
                                 scoreboard(server: row.server)

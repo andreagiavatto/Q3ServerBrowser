@@ -37,6 +37,8 @@ struct ServerRow: Identifiable, Equatable {
     let rawName: String
     let isFavourite: Bool
     let isSilent: Bool
+    /// Claims players but never sent its details.
+    let isUnconfirmed: Bool
     /// The player the search found here.
     let matchedPlayer: String?
     /// Set when another server in the list has the same name.
@@ -123,6 +125,7 @@ struct ServerListing: Equatable {
                 rawName: raw,
                 isFavourite: favourites[server.id] != nil,
                 isSilent: isSilent,
+                isUnconfirmed: !isSilent && server.isUnconfirmed,
                 matchedPlayer: matchedPlayer,
                 address: nameCounts[name, default: 0] > 1 ? server.hostname : nil,
                 gameName: gameNames[server.id],
@@ -132,6 +135,10 @@ struct ServerListing: Equatable {
         // The address breaks ties, so equal rows never swap places.
         visible.sort { $0.id < $1.id }
         visible.sort(using: options.order)
+        // Fake servers claim the most players, so they would always be on top.
+        if options.order.first?.keyPath == \ServerRow.players {
+            visible = visible.filter { !$0.isUnconfirmed } + visible.filter(\.isUnconfirmed)
+        }
         if let held = options.heldOrder {
             let known = visible.filter { held[$0.id] != nil }.sorted { held[$0.id]! < held[$1.id]! }
             visible = known + visible.filter { held[$0.id] == nil }
@@ -139,8 +146,8 @@ struct ServerListing: Equatable {
         rows = visible
 
         let live = all.filter { !catalog.silent.contains($0.id) }
-        peopleCount = live.reduce(0) { $0 + $1.peopleCount }
-        occupiedCount = live.filter { !$0.isEmptyServer }.count
+        peopleCount = catalog.peopleCount
+        occupiedCount = catalog.occupied.count
         modes = Set(live.map(\.modeLabel)).union(filter.mode.map { [$0] } ?? []).filter { !$0.isEmpty }.sorted()
     }
 }

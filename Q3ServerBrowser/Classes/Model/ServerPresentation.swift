@@ -37,6 +37,8 @@ extension Server {
 
     /// Nobody to play with: a server with only bots counts as empty.
     var isEmptyServer: Bool { peopleCount == 0 }
+    /// Claims to have players but has never sent its details, as fake servers do.
+    var isUnconfirmed: Bool { rules.isEmpty && !isEmptyServer }
     var isFullServer: Bool { maxPlayerCount > 0 && currentPlayerCount >= maxPlayerCount }
 
     /// Short mode name, or an empty string when the mode is unknown.
@@ -72,7 +74,8 @@ extension Server {
         rules.first { keys.contains($0.key.lowercased()) }?.value
     }
 
-    var isPasswordProtected: Bool { rule("g_needpass") == "1" }
+    /// False when the server hasn't said, which can happen for an empty one.
+    var isPasswordProtected: Bool { needsPassword ?? (rule("g_needpass") == "1") }
 
     /// Time limit in minutes, when the server sets one.
     var timeLimit: Int? {

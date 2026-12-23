@@ -76,8 +76,12 @@ struct ServersView: View {
         .copyable(model.selectedRow.map { [$0.server.connectCommand] } ?? [])
     }
 
+    private func isDimmed(_ row: ServerRow) -> Bool {
+        row.isSilent || row.isUnconfirmed || row.server.isEmptyServer
+    }
+
     private func style(_ row: ServerRow) -> HierarchicalShapeStyle {
-        row.isSilent || row.server.isEmptyServer ? .secondary : .primary
+        isDimmed(row) ? .secondary : .primary
     }
 
     private func favouriteButton(_ row: ServerRow) -> some View {
@@ -98,8 +102,8 @@ struct ServersView: View {
         HStack(spacing: 6) {
             QuakeNameText(rawName: row.rawName, placeholder: row.server.hostname)
                 .lineLimit(1)
-                .fontWeight(row.server.isEmptyServer ? .regular : .medium)
-                .opacity(row.isSilent || row.server.isEmptyServer ? 0.7 : 1)
+                .fontWeight(isDimmed(row) ? .regular : .medium)
+                .opacity(isDimmed(row) ? 0.7 : 1)
                 .layoutPriority(1)
             if row.server.isPasswordProtected {
                 Image(systemName: "lock.fill")
@@ -119,7 +123,7 @@ struct ServersView: View {
     private func note(for row: ServerRow) -> String? {
         if row.isSilent { return "Not answering" }
         if let player = row.matchedPlayer { return "\(player.q3Cleaned) is here" }
-        let parts = [row.gameName, row.address].compactMap { $0 }
+        let parts = [row.isUnconfirmed ? "No details" : nil, row.gameName, row.address].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -131,8 +135,8 @@ struct ServersView: View {
         } else {
             HStack(spacing: 0) {
                 Text("\(row.server.currentPlayerCount)")
-                    .fontWeight(row.server.isEmptyServer ? .regular : .medium)
-                    .foregroundStyle(row.server.isFullServer ? AnyShapeStyle(Color.red) : AnyShapeStyle(style(row)))
+                    .fontWeight(isDimmed(row) ? .regular : .medium)
+                    .foregroundStyle(row.server.isFullServer && !row.isUnconfirmed ? AnyShapeStyle(Color.red) : AnyShapeStyle(style(row)))
                 Text("/\(row.server.maxPlayerCount)")
                     .foregroundStyle(.secondary)
             }

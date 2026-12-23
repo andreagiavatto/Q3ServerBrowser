@@ -16,6 +16,7 @@ actor FakeCoordinator: Coordinator {
     /// The servers that answer.
     var online: [Server.ID: Server]
     private(set) var checkedOrder: [Server.ID] = []
+    private(set) var retried: Set<Server.ID>?
 
     init(masters: [String: [Server]], online: [Server]) {
         self.masters = masters
@@ -32,7 +33,8 @@ actor FakeCoordinator: Coordinator {
         return list.map { Server(ip: $0.ip, port: $0.port) }
     }
 
-    func checkServers(_ servers: [Server]) -> AsyncStream<ServerCheck> {
+    func checkServers(_ servers: [Server], retrying: Set<Server.ID>?) -> AsyncStream<ServerCheck> {
+        retried = retrying
         checkedOrder = servers.map(\.id)
         let checks = servers.map { ServerCheck(id: $0.id, server: online[$0.id]) }
         return AsyncStream { continuation in
@@ -117,7 +119,55 @@ struct BrowserModelTests {
         model.selection = two.id
         await coordinator.set(masters: [first: [one]], online: [one])
         await refresh(model)
+        #expect(model.selectedRow?.isSilent == false)
+        await refresh(model)
         #expect(model.selectedRow?.isSilent == true)
+    }
+
+    @Test("Refreshes without any master server don't count as missed")
+    func failedRefreshesAreNotMisses() async {
+        let coordinator = FakeCoordinator(masters: [first: [one, two]], online: [one, two])
+        let model = makeModel(coordinator)
+        await refresh(model)
+        await coordinator.set(masters: [:], online: [])
+        await refresh(model)
+        await refresh(model)
+        await coordinator.set(masters: [first: [one]], online: [one])
+        await refresh(model)
+        #expect(model.listing.rows.map(\.id) == [one.id, two.id])
+        await refresh(model)
+        #expect(model.listing.rows.map(\.id) == [one.id])
+    }
+
+    @Test("A listed server is asked again even when no master server lists it any more")
+    func delistedServer() async {
+        let coordinator = FakeCoordinator(masters: [first: [one, two]], online: [one, two])
+        let model = makeModel(coordinator)
+        await refresh(model)
+        await coordinator.set(masters: [first: [one]], online: [one, two])
+        await refresh(model)
+        #expect(await Set(coordinator.checkedOrder) == [one.id, two.id])
+    }
+
+    @Test("Only known servers and favourites get a second attempt, once some are known")
+    func retries() async {
+        let preferences = makePreferences()
+        preferences.favourites = [Favourite(game: "quake3", address: three.id, name: "Three")]
+        let coordinator = FakeCoordinator(masters: [first: [one, two]], online: [one])
+        let model = makeModel(coordinator, preferences: preferences)
+        await refresh(model)
+        #expect(await coordinator.retried == nil)
+        await refresh(model)
+        #expect(await coordinator.retried == [one.id, three.id])
+    }
+
+    @Test("The sidebar doesn't count players of a server without details")
+    func badgeIgnoresUnconfirmed() async {
+        let fake = makeServer(4, players: 52, max: 64, rules: [])
+        let model = makeModel(FakeCoordinator(masters: [first: [one, fake]], online: [one, fake]))
+        await refresh(model)
+        #expect(model.badge(for: .game(.quake3)) == 5)
+        #expect(model.listing.rows.map(\.id) == [one.id, fake.id])
     }
 
     @Test("Favourites first, then servers that answered before")

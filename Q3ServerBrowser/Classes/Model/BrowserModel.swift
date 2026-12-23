@@ -115,10 +115,7 @@ final class BrowserModel: ObservableObject {
     /// Shown beside a sidebar entry: people playing, or the number of favourites.
     func badge(for section: BrowserSection) -> Int {
         guard section != .favourites else { return preferences.favourites.count }
-        guard let catalog = states[section]?.catalog else { return 0 }
-        return catalog.servers.values.reduce(0) {
-            catalog.silent.contains($1.id) ? $0 : $0 + $1.peopleCount
-        }
+        return states[section]?.catalog.peopleCount ?? 0
     }
 
     func select(_ newSection: BrowserSection) {
@@ -227,12 +224,15 @@ final class BrowserModel: ObservableObject {
                 return
             }
 
-            // A master server that is down shouldn't make its servers disappear.
-            let previous = failed.isEmpty ? [] : (states[section]?.catalog.servers.values.map { $0 } ?? [])
-            let candidates = checkOrder(favourites: favourites(of: game),
-                                        others: listed + previous,
-                                        known: preferences.knownAddresses(for: game))
-            guard await check([(game, candidates)], in: section) else { return }
+            // Listed servers are asked too, even when no master server that
+            // answered knows them.
+            let previous = states[section]?.catalog.servers.values.map { Server(ip: $0.ip, port: $0.port) } ?? []
+            let known = preferences.knownAddresses(for: game)
+            let favourites = favourites(of: game)
+            let candidates = checkOrder(favourites: favourites, others: listed + previous, known: known)
+            // Most addresses never answer, so only likely ones get a second attempt.
+            let retrying = known.isEmpty ? nil : known.union(favourites.map(\.id))
+            guard await check([(game, candidates)], retrying: retrying, in: section) else { return }
             if let catalog = states[section]?.catalog {
                 preferences.setKnownAddresses(
                     Set(catalog.servers.keys).subtracting(catalog.silent), for: game)
@@ -240,7 +240,7 @@ final class BrowserModel: ObservableObject {
 
         case .favourites:
             let groups = SupportedGames.allCases.map { ($0, favourites(of: $0)) }
-            _ = await check(groups, in: section)
+            _ = await check(groups, retrying: nil, in: section)
         }
     }
 
@@ -272,7 +272,9 @@ final class BrowserModel: ObservableObject {
     }
 
     /// Queries the servers and updates the section. Returns false if it was cancelled.
-    private func check(_ groups: [(SupportedGames, [Server])], in section: BrowserSection) async -> Bool {
+    private func check(_ groups: [(SupportedGames, [Server])],
+                       retrying: Set<Server.ID>?,
+                       in section: BrowserSection) async -> Bool {
         states[section]?.progress = Progress(checked: 0, total: groups.reduce(0) { $0 + $1.1.count })
         var checked = 0
 
@@ -281,7 +283,7 @@ final class BrowserModel: ObservableObject {
             // Drawing the list is slow, so answers are gathered off the main actor
             // and shown together, at most four times a second.
             let inbox = CheckInbox()
-            let checks = await coordinator.checkServers(servers)
+            let checks = await coordinator.checkServers(servers, retrying: retrying)
             let collecting = Task.detached {
                 for await check in checks { await inbox.add(check) }
                 await inbox.finish()
