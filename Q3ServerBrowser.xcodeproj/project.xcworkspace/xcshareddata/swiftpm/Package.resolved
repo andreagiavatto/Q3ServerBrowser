@@ -6,7 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/andreagiavatto/GameServerQueryLibrary",
       "state" : {
-        "revision" : "192899aaa87dda074bb888078c7d1b10733af188"
+        "revision" : "9b313cd817bd5b3f2edb95237bf1c3e1340fb812",
+        "version" : "2.2.0"
       }
     },
     {
