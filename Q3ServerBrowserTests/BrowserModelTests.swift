@@ -3,6 +3,7 @@
 //  Q3ServerBrowserTests
 //
 
+import Combine
 import Foundation
 import Testing
 import GameServerQueryLibrary
@@ -164,6 +165,22 @@ struct BrowserModelTests {
         model.select(.game(.quake3))
         #expect(model.listing.rows.map(\.id) == [one.id])
         #expect(model.badge(for: .game(.quake3)) == 5)
+    }
+
+    @Test("Answers that arrive during a slow redraw are shown together")
+    func slowRedraws() async {
+        let servers = (1...40).map { makeServer($0, players: 1) }
+        let model = makeModel(FakeCoordinator(masters: [first: servers], online: servers))
+        var redraws = 0
+        let drawing = model.$listing.dropFirst().sink { _ in
+            redraws += 1
+            // Drawing happens after the change is published, on the main thread.
+            DispatchQueue.main.async { Thread.sleep(forTimeInterval: 0.3) }
+        }
+        await refresh(model)
+        drawing.cancel()
+        #expect(model.listing.rows.count == 40)
+        #expect(redraws <= 4)
     }
 
     @Test("Clearing filters brings everything back")

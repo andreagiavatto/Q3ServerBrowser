@@ -29,6 +29,21 @@ enum BrowserSection: Hashable {
     }
 }
 
+/// Holds answers until the list is ready to show them.
+private actor CheckInbox {
+    private var checks: [ServerCheck] = []
+    private var isFinished = false
+
+    func add(_ check: ServerCheck) { checks.append(check) }
+    func finish() { isFinished = true }
+
+    /// The answers since the last call, and whether more can follow.
+    func take() -> (checks: [ServerCheck], isLast: Bool) {
+        defer { checks = [] }
+        return (checks, isFinished)
+    }
+}
+
 /// Holds each section's servers, refreshes them, and derives the visible list.
 @MainActor
 final class BrowserModel: ObservableObject {
@@ -260,27 +275,32 @@ final class BrowserModel: ObservableObject {
     private func check(_ groups: [(SupportedGames, [Server])], in section: BrowserSection) async -> Bool {
         states[section]?.progress = Progress(checked: 0, total: groups.reduce(0) { $0 + $1.1.count })
         var checked = 0
-        var received: [Server] = []
-        // Sorting the whole list for every answer is slow, so it is redrawn at
-        // most four times a second.
-        var lastShown = Date.distantPast
 
         for (game, servers) in groups where !servers.isEmpty {
             guard let coordinator = coordinators[game] else { continue }
-            for await result in await coordinator.checkServers(servers) {
-                guard !Task.isCancelled else { return false }
-                checked += 1
-                if let server = result.server { received.append(server) }
-                if Date().timeIntervalSince(lastShown) > 0.25 {
-                    show(received, checked: checked, in: section)
-                    received = []
-                    lastShown = Date()
+            // Drawing the list is slow, so answers are gathered off the main actor
+            // and shown together, at most four times a second.
+            let inbox = CheckInbox()
+            let checks = await coordinator.checkServers(servers)
+            let collecting = Task.detached {
+                for await check in checks { await inbox.add(check) }
+                await inbox.finish()
+            }
+            var isLast = false
+            while !isLast {
+                try? await Task.sleep(for: .milliseconds(250))
+                let batch = await inbox.take()
+                guard !Task.isCancelled else {
+                    collecting.cancel()
+                    return false
                 }
+                isLast = batch.isLast
+                checked += batch.checks.count
+                show(batch.checks.compactMap(\.server), checked: checked, in: section)
             }
         }
         guard !Task.isCancelled else { return false }
 
-        show(received, checked: checked, in: section)
         var keeping: [Server]
         switch section {
         case .game(let game): keeping = favourites(of: game)
