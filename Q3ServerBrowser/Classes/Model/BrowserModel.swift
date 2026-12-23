@@ -88,8 +88,10 @@ final class BrowserModel: ObservableObject {
 
     init(preferences: Preferences, coordinators: [SupportedGames: any Coordinator]? = nil) {
         self.preferences = preferences
+        // With 32 or more queries at once, a refresh soon after another one lost
+        // about half its answers. With 16 it lost none.
         self.coordinators = coordinators ?? Dictionary(uniqueKeysWithValues: SupportedGames.allCases.map {
-            ($0, Q3Coordinator(game: $0, maxConcurrentQueries: 64))
+            ($0, Q3Coordinator(game: $0, maxConcurrentQueries: 16))
         })
         section = BrowserSection.all.first { $0.storageKey == preferences.lastSection } ?? .game(.quake3)
         preferences.onChange = { [weak self] in self?.rebuild() }
