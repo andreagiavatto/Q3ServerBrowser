@@ -9,66 +9,47 @@ import SwiftUI
 import GameServerQueryLibrary
 
 struct MainView: View {
-    let supportedGames: [SupportedGames]
+    @EnvironmentObject private var model: BrowserModel
 
-    @StateObject private var gameViewModel = GameViewModel(type: .quake3)
-    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    @AppStorage("showsDetails") private var showsDetails = true
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
-            Sidebar(gameViewModel: gameViewModel, supportedGames: supportedGames)
-                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
-        } content: {
-            ServersView(gameViewModel: gameViewModel)
-                .navigationSplitViewColumnWidth(min: 560, ideal: 760)
+        NavigationSplitView {
+            Sidebar()
+                .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
         } detail: {
-            ServerDetailsView(gameViewModel: gameViewModel)
-                .navigationSplitViewColumnWidth(min: 320, ideal: 360)
-        }
-        .toolbar {
-            ToolbarItemGroup {
-                filterMenu
-
-                Button(action: refreshList) {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+            ServersView()
+                .frame(minWidth: 460)
+                .navigationTitle(model.section.title)
+                .navigationSubtitle(subtitle)
+                .inspector(isPresented: $showsDetails) {
+                    ServerDetailsView()
+                        .inspectorColumnWidth(min: 290, ideal: 340, max: 460)
                 }
-                .keyboardShortcut("r", modifiers: .command)
-                .help("Refresh server list (⌘R)")
-                .disabled(gameViewModel.currentMasterServer == nil || gameViewModel.isUpdating)
-            }
-        }
-        .navigationTitle(gameViewModel.currentMasterServer?.hostname ?? "Q3ServerBrowser")
-        .navigationSubtitle(subtitle)
-    }
+                .toolbar {
+                    ToolbarItemGroup {
+                        Button(action: model.refresh) {
+                            Label("Refresh", systemImage: "arrow.clockwise")
+                        }
+                        .keyboardShortcut("r", modifiers: .command)
+                        .help("Refresh servers (⌘R)")
+                        .disabled(model.state.progress != nil)
 
-    // MARK: - Toolbar
-
-    private var filterMenu: some View {
-        Menu {
-            Toggle("Hide Empty Servers", isOn: $gameViewModel.hideEmpty)
-            Toggle("Hide Full Servers", isOn: $gameViewModel.hideFull)
-            Toggle("Hide Password-Protected Servers", isOn: $gameViewModel.hideLocked)
-            Divider()
-            Toggle("Hide Ping Over \(PingThreshold.critical) ms", isOn: $gameViewModel.hideHighPing)
-        } label: {
-            Label("Filters",
-                  systemImage: gameViewModel.hasActiveFilters
-                    ? "line.3.horizontal.decrease.circle.fill"
-                    : "line.3.horizontal.decrease.circle")
+                        Button {
+                            showsDetails.toggle()
+                        } label: {
+                            Label("Details", systemImage: "sidebar.trailing")
+                        }
+                        .help(showsDetails ? "Hide details" : "Show details")
+                    }
+                }
         }
-        .help("Filter servers")
+        .onAppear(perform: model.refreshIfNeeded)
     }
 
     private var subtitle: String {
-        guard gameViewModel.currentMasterServer != nil else { return "" }
-        let shown = gameViewModel.servers.count
-        let total = gameViewModel.totalServerCount
-        return shown == total ? "\(total) servers" : "\(shown) of \(total) servers"
-    }
-
-    private func refreshList() {
-        Task {
-            await gameViewModel.refreshCurrentList()
-        }
+        guard !model.state.catalog.isEmpty else { return "" }
+        let servers = model.listing.occupiedCount
+        return "\(model.listing.peopleCount) playing on \(servers) \(servers == 1 ? "server" : "servers")"
     }
 }

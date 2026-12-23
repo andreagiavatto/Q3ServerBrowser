@@ -12,6 +12,8 @@ import GameServerQueryLibrary
 /// column header. Spectators start collapsed.
 struct PlayersView: View {
     let server: Server
+    /// Players whose name contains this are highlighted.
+    var search = ""
 
     @State private var spectatorsExpanded: Bool = false
 
@@ -38,8 +40,8 @@ struct PlayersView: View {
                 columnHeader
 
                 if showsTeams {
-                    teamGroup("Red", colour: .red, players: redPlayers)
-                    teamGroup("Blue", colour: .blue, players: bluePlayers)
+                    teamGroup("Red", colour: .teamRed, players: redPlayers)
+                    teamGroup("Blue", colour: .teamBlue, players: bluePlayers)
                 } else {
                     ForEach(playersByScore) { player in
                         playerRow(player)
@@ -110,9 +112,9 @@ struct PlayersView: View {
 
     private func playerRow(_ player: Player) -> some View {
         let ping = Int(player.ping) ?? 0
-        let name = player.name.cleanedQ3Name
+        let isMatch = !search.isEmpty && player.name.localizedCaseInsensitiveContains(search)
         return HStack {
-            Text(name.isEmpty ? "(unnamed)" : name)
+            QuakeNameText(rawName: player.originalName)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(player.score)
@@ -124,5 +126,6 @@ struct PlayersView: View {
         .monospacedDigit()
         .padding(.horizontal, 16)
         .frame(height: 22)
+        .background(isMatch ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear))
     }
 }

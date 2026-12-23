@@ -11,6 +11,16 @@
 		22613D192F82BB8F004E5216 /* GameServerQueryLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = 22613D182F82BB8F004E5216 /* GameServerQueryLibrary */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		B6A000012EF9000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 29B97313FDCFA39411CA2CEA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8D1107260486CEB800E47090;
+			remoteInfo = Q3ServerBrowser;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXCopyFilesBuildPhase section */
 		224E9D2D2198229500632F43 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
@@ -26,6 +36,7 @@
 
 /* Begin PBXFileReference section */
 		8D1107320486CEB800E47090 /* Q3ServerBrowser.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Q3ServerBrowser.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B6A000012EF9000000000001 /* Q3ServerBrowserTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Q3ServerBrowserTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -40,6 +51,7 @@
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		223159262D3C320A008FA844 /* Q3ServerBrowser */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (223159332D3C320B008FA844 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Q3ServerBrowser; sourceTree = "<group>"; };
+		B6A000012EF9000000000003 /* Q3ServerBrowserTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Q3ServerBrowserTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,6 +64,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B6A000012EF9000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -59,6 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				8D1107320486CEB800E47090 /* Q3ServerBrowser.app */,
+				B6A000012EF9000000000001 /* Q3ServerBrowserTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -67,6 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				223159262D3C320A008FA844 /* Q3ServerBrowser */,
+				B6A000012EF9000000000003 /* Q3ServerBrowserTests */,
 				19C28FACFE9D520D11CA2CBB /* Products */,
 			);
 			indentWidth = 4;
@@ -103,6 +124,27 @@
 			productReference = 8D1107320486CEB800E47090 /* Q3ServerBrowser.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B6A000012EF9000000000005 /* Q3ServerBrowserTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B6A000012EF9000000000006 /* Build configuration list for PBXNativeTarget "Q3ServerBrowserTests" */;
+			buildPhases = (
+				B6A000012EF9000000000007 /* Sources */,
+				B6A000012EF9000000000004 /* Frameworks */,
+				B6A000012EF9000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B6A000012EF9000000000009 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B6A000012EF9000000000003 /* Q3ServerBrowserTests */,
+			);
+			name = Q3ServerBrowserTests;
+			productName = Q3ServerBrowserTests;
+			productReference = B6A000012EF9000000000001 /* Q3ServerBrowserTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -117,6 +159,11 @@
 						DevelopmentTeam = WL8LT3PQLC;
 						LastSwiftMigration = 1020;
 						ProvisioningStyle = Automatic;
+					};
+					B6A000012EF9000000000005 = {
+						DevelopmentTeam = WL8LT3PQLC;
+						ProvisioningStyle = Automatic;
+						TestTargetID = 8D1107260486CEB800E47090;
 					};
 				};
 			};
@@ -140,12 +187,20 @@
 			projectRoot = "";
 			targets = (
 				8D1107260486CEB800E47090 /* Q3ServerBrowser */,
+				B6A000012EF9000000000005 /* Q3ServerBrowserTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		8D1107290486CEB800E47090 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B6A000012EF9000000000008 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -162,7 +217,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B6A000012EF9000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B6A000012EF9000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8D1107260486CEB800E47090 /* Q3ServerBrowser */;
+			targetProxy = B6A000012EF9000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		C01FCF4B08A954540054247B /* Debug */ = {
@@ -343,6 +413,36 @@
 			};
 			name = Release;
 		};
+		B6A000012EF900000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.6;
+				PRODUCT_BUNDLE_IDENTIFIER = com.andreagiavatto.Q3ServerBrowserTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Q3ServerBrowser.app/Contents/MacOS/Q3ServerBrowser";
+			};
+			name = Debug;
+		};
+		B6A000012EF900000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.6;
+				PRODUCT_BUNDLE_IDENTIFIER = com.andreagiavatto.Q3ServerBrowserTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Q3ServerBrowser.app/Contents/MacOS/Q3ServerBrowser";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -364,6 +464,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B6A000012EF9000000000006 /* Build configuration list for PBXNativeTarget "Q3ServerBrowserTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B6A000012EF900000000000A /* Debug */,
+				B6A000012EF900000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -371,8 +480,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/andreagiavatto/GameServerQueryLibrary";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.1.0;
+				branch = "browse-by-game";
+				kind = branch;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

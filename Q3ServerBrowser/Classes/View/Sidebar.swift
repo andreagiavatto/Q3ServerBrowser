@@ -8,81 +8,60 @@
 import SwiftUI
 import GameServerQueryLibrary
 
-/// One section per game, listing its master servers. Selecting a master from
-/// another game switches game automatically.
+/// The games, with how many people are playing each, and the user's favourites.
 struct Sidebar: View {
-    @ObservedObject var gameViewModel: GameViewModel
-    let supportedGames: [SupportedGames]
-
-    @State private var selection: MasterServer.ID?
+    @EnvironmentObject private var model: BrowserModel
 
     var body: some View {
-        List(selection: $selection) {
-            ForEach(supportedGames, id: \.self) { gameType in
-                let game = Game(type: gameType)
-                Section(game.name) {
-                    ForEach(game.masterServers) { masterServer in
-                        masterServerRow(masterServer, defaultPort: game.defaultMasterServer.port)
-                            .tag(masterServer.id)
-                    }
-                }
+        List(selection: selection) {
+            Section {
+                ForEach(SupportedGames.allCases, id: \.self) { row(.game($0)) }
+            }
+            Section {
+                row(.favourites)
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            footer
-        }
-        .onChange(of: selection) { _, newSelection in
-            select(newSelection)
-        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
     }
 
-    // MARK: - Rows
+    /// Clicking empty space would clear a list's selection; the section stays instead.
+    private var selection: Binding<BrowserSection?> {
+        Binding(get: { model.section }, set: { if let section = $0 { model.select(section) } })
+    }
 
-    private func masterServerRow(_ masterServer: MasterServer, defaultPort: String) -> some View {
-        // Count badge appears once the master has responded (a zero badge is hidden).
-        let count = gameViewModel.masterServerResults[masterServer.id] ?? 0
-        let title = masterServer.port == defaultPort ? masterServer.hostname : masterServer.description
-        return Text(title)
+    private func row(_ section: BrowserSection) -> some View {
+        Text(section.title)
             .lineLimit(1)
-            .truncationMode(.middle)
-            .badge(count)
-            .help(masterServer.description)
+            .badge(model.badge(for: section))
+            .tag(section)
     }
 
-    @ViewBuilder
     private var footer: some View {
-        if gameViewModel.isUpdating || gameViewModel.lastRefreshed != nil {
-            HStack(spacing: 6) {
-                if gameViewModel.isUpdating {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("Refreshing…")
-                } else if let refreshed = gameViewModel.lastRefreshed {
-                    Text("Updated \(refreshed, style: .time)")
-                }
-                Spacer()
+        VStack(alignment: .leading, spacing: 8) {
+            if let status {
+                Text(status)
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
             }
-            .font(.caption)
+            SettingsLink {
+                Label("Settings", systemImage: "gearshape")
+            }
+            .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 
-    // MARK: - Selection
-
-    private func select(_ id: MasterServer.ID?) {
-        guard let id else { return }
-        for gameType in supportedGames {
-            guard let masterServer = Game(type: gameType).masterServers.first(where: { $0.id == id }) else {
-                continue
-            }
-            if gameType != gameViewModel.currentGameType {
-                gameViewModel.switchGame(to: gameType)
-            }
-            Task { await gameViewModel.updateMasterServer(masterServer) }
-            return
+    private var status: String? {
+        if let progress = model.state.progress {
+            return progress.total == 0
+                ? "Getting the server list…"
+                : "Checking \(progress.checked) of \(progress.total)"
         }
+        return model.state.lastRefreshed.map { "Updated \($0.formatted(date: .omitted, time: .shortened))" }
     }
 }

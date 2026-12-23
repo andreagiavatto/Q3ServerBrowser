@@ -41,9 +41,9 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "2278E81420BC28FB005E72A3"
-               BuildableName = "SQLTests.xctest"
-               BlueprintName = "SQLTests"
+               BlueprintIdentifier = "B6A000012EF9000000000005"
+               BuildableName = "Q3ServerBrowserTests.xctest"
+               BlueprintName = "Q3ServerBrowserTests"
                ReferencedContainer = "container:Q3ServerBrowser.xcodeproj">
             </BuildableReference>
          </TestableReference>
