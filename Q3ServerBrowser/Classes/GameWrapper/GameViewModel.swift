@@ -14,6 +14,7 @@ final class GameViewModel: ObservableObject {
     private var coordinator: Coordinator
     private var filterText: String?
     private var lastFetchedServers: [Server] = []
+    private var refreshTask: Task<Void, Never>?
     private var currentSortOrder: [KeyPathComparator<Server>] = GameViewModel.defaultSortOrder
 
     /// Busiest servers first.
@@ -41,6 +42,9 @@ final class GameViewModel: ObservableObject {
     /// Maps each MasterServer's `id` to the raw server count it returned.
     /// Updated as soon as `getServersList` responds; used by the Sidebar for count badges.
     @MainActor @Published private(set) var masterServerResults: [String: Int] = [:]
+
+    /// Why the last refresh failed, for the list to show.
+    @MainActor @Published private(set) var errorMessage: String?
 
     /// The time the most recent full refresh completed (both `isUpdating` transitions to `false`).
     @MainActor @Published private(set) var lastRefreshed: Date?
@@ -77,12 +81,13 @@ final class GameViewModel: ObservableObject {
         let newGame = Game(type: type)
         game = newGame
         coordinator = newGame.coordinator
+        refreshTask?.cancel()
+        isUpdating = false
+        errorMessage = nil
         servers = []
         lastFetchedServers = []
-        currentSortOrder = GameViewModel.defaultSortOrder
         currentMasterServer = nil
         currentSelectedServer = nil
-        filterText = nil
         masterServerResults = [:]
         lastRefreshed = nil
     }
@@ -100,18 +105,23 @@ final class GameViewModel: ObservableObject {
     @MainActor
     func updateMasterServer(_ masterServer: MasterServer) async {
         currentMasterServer = masterServer
-        currentSelectedServer = nil
-        isUpdating = true
-        await startUpdatingMasterServerList(for: masterServer)
+        await refreshCurrentList()
     }
 
     @MainActor
     func refreshCurrentList() async {
         guard let currentMasterServer = currentMasterServer else { return }
+        // Only one refresh at a time: the previous one must not add to the new list.
+        refreshTask?.cancel()
         servers = []
+        lastFetchedServers = []
         currentSelectedServer = nil
+        errorMessage = nil
         isUpdating = true
-        await startUpdatingMasterServerList(for: currentMasterServer)
+        let coordinator = self.coordinator
+        let task = Task { await self.loadServers(from: currentMasterServer, using: coordinator) }
+        refreshTask = task
+        await task.value
     }
 
     // MARK: - Filtering and sorting
@@ -163,39 +173,45 @@ final class GameViewModel: ObservableObject {
     // MARK: - Private
 
     @MainActor
-    private func startUpdatingMasterServerList(for masterServer: MasterServer) async {
+    private func loadServers(from masterServer: MasterServer, using coordinator: Coordinator) async {
         do {
-            lastFetchedServers.removeAll()
             let rawServers = try await coordinator.getServersList(
                 ip: masterServer.hostname, port: masterServer.port)
+            try Task.checkCancellation()
 
             // Record how many addresses the master returned immediately so the
             // sidebar badge appears before individual servers are queried.
             masterServerResults[masterServer.id] = rawServers.count
 
-            let serverUpdateStream = await coordinator.fetchServersInfo(for: rawServers)
-            for try await updatedServer in serverUpdateStream {
-                let statusServer = try await coordinator.updateServerStatus(updatedServer)
-                addServerToList(statusServer)
-                filter(with: filterText)
+            // Filtering and sorting the whole list for every server is slow, so
+            // the visible list is updated at most four times a second.
+            var lastShown = Date.distantPast
+            for try await server in await coordinator.fetchServersInfo(for: rawServers) {
+                try Task.checkCancellation()
+                lastFetchedServers.append(server)
+                if Date().timeIntervalSince(lastShown) > 0.25 {
+                    applyFilters()
+                    lastShown = Date()
+                }
             }
+            try Task.checkCancellation()
+            applyFilters()
             isUpdating = false
             lastRefreshed = Date()
         } catch {
+            // A cancelled refresh was replaced by another one, which owns the state now.
+            guard !Task.isCancelled else { return }
             NLog.error(error)
+            applyFilters()
+            errorMessage = "\(masterServer.hostname) didn’t answer. Check your connection or try another master server."
             isUpdating = false
         }
     }
 
     @MainActor
-    private func addServerToList(_ server: Server) {
-        lastFetchedServers.append(server)
-    }
-
-    @MainActor
     private func satisfiesAllCurrentFilterCriteria(server: Server) -> Bool {
         if hideFull, server.isFullServer { return false }
-        if hideEmpty, server.isEmptyServer { return false }
+        if hideEmpty, server.isEmptyServer || server.humanPlayers == 0 { return false }
         if hideLocked, server.isPasswordProtected { return false }
         if hideHighPing, server.pingInt >= PingThreshold.critical { return false }
         return isIncludedInFilter(server: server)

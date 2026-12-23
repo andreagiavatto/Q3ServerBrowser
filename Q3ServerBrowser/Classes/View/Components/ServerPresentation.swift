@@ -53,8 +53,7 @@ extension String {
 
 extension Server {
     var displayName: String {
-        let cleaned = name.cleanedQ3Name
-        return cleaned.isEmpty ? hostname : cleaned
+        name.isEmpty ? hostname : name
     }
 
     var currentPlayerCount: Int { Int(currentPlayers) ?? 0 }
@@ -72,6 +71,17 @@ extension Server {
         case "tourney": return "1v1"
         case "tdm": return "TDM"
         case "ctf": return "CTF"
+        case "1fctf": return "1FCTF"
+        case "overload": return "OL"
+        case "harvester": return "HV"
+        case "lms": return "LMS"
+        case "ts": return "TS"
+        case "ftl": return "FTL"
+        case "cah": return "CAH"
+        case "bomb": return "BOMB"
+        case "jump": return "JUMP"
+        case "freeze": return "FT"
+        case "gungame": return "GG"
         default: return "—"
         }
     }

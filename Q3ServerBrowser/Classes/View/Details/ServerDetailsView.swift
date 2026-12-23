@@ -19,7 +19,7 @@ struct ServerDetailsView: View {
     var body: some View {
         if let server = gameViewModel.server(by: gameViewModel.currentSelectedServer) {
             VStack(spacing: 0) {
-                // Fixed upper section: map, identity and the Connect action stay visible.
+                // Fixed upper section: map, identity and the address stay visible.
                 hero(server: server)
                 header(server: server)
 
@@ -91,26 +91,16 @@ struct ServerDetailsView: View {
 
             statsLine(server: server)
 
-            HStack(spacing: 8) {
-                Button {
-                    GameLauncher.connect(to: server, game: gameViewModel.currentGameType)
-                } label: {
-                    Text("Connect")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-
-                Button {
-                    copyAddress(of: server)
-                } label: {
-                    Label(didCopyAddress ? "Copied" : server.hostname,
-                          systemImage: didCopyAddress ? "checkmark" : "doc.on.doc")
-                        .font(.callout.monospaced())
-                }
-                .controlSize(.large)
-                .help("Copy address")
+            Button {
+                copyAddress(of: server)
+            } label: {
+                Label(didCopyAddress ? "Copied" : server.hostname,
+                      systemImage: didCopyAddress ? "checkmark" : "doc.on.doc")
+                    .font(.callout.monospaced())
+                    .frame(maxWidth: .infinity)
             }
+            .controlSize(.large)
+            .help("Copy address")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

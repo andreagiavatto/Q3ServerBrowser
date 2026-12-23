@@ -30,6 +30,12 @@ struct ServersView: View {
                         if gameViewModel.servers.isEmpty {
                             if gameViewModel.isUpdating {
                                 ProgressView("Fetching servers…")
+                            } else if let message = gameViewModel.errorMessage {
+                                ContentUnavailableView(
+                                    "Couldn’t Load Servers",
+                                    systemImage: "wifi.exclamationmark",
+                                    description: Text(message)
+                                )
                             } else {
                                 ContentUnavailableView(
                                     "No Servers Found",
@@ -114,25 +120,10 @@ struct ServersView: View {
         }
         .contextMenu(forSelectionType: Server.ID.self) { ids in
             if let id = ids.first, let server = gameViewModel.server(by: id) {
-                Button("Connect") { connect(to: server) }
-                Divider()
                 Button("Copy Address") { Pasteboard.copy(server.hostname) }
                 Button("Copy Connect Command") { Pasteboard.copy("/connect \(server.hostname)") }
-                Divider()
-                Button("Choose Game Application…") {
-                    GameLauncher.chooseApplication(for: gameViewModel.currentGameType)
-                }
-            }
-        } primaryAction: { ids in
-            // Double-click (or Return) connects.
-            if let id = ids.first, let server = gameViewModel.server(by: id) {
-                connect(to: server)
             }
         }
         .tableStyle(.inset)
-    }
-
-    private func connect(to server: Server) {
-        GameLauncher.connect(to: server, game: gameViewModel.currentGameType)
     }
 }
