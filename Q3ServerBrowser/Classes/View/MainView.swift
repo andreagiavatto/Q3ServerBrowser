@@ -19,7 +19,7 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
         } detail: {
             ServersView()
-                .frame(minWidth: 460)
+                .frame(minWidth: 550)
                 .navigationTitle(model.section.title)
                 .navigationSubtitle(subtitle)
                 .inspector(isPresented: $showsDetails) {

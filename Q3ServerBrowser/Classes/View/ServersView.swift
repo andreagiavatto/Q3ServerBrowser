@@ -54,7 +54,7 @@ struct ServersView: View {
                 playersCell(row)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .width(min: 56, ideal: 64, max: 80)
+            .width(min: 64, ideal: 68, max: 84)
 
             TableColumn("Ping", value: \.ping) { row in
                 PingBadge(ping: row.isSilent ? 0 : row.server.pingInt)
