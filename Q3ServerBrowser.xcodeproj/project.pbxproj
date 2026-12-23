@@ -480,8 +480,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/andreagiavatto/GameServerQueryLibrary";
 			requirement = {
-				branch = "browse-by-game";
-				kind = branch;
+				kind = revision;
+				revision = 192899aaa87dda074bb888078c7d1b10733af188;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
